@@ -2,15 +2,17 @@
 
 配套图库作为独立 Release 附件分发，不进入代码的 Git 历史。
 
-[下载两套图库与 SHA256 校验文件](https://github.com/fhqfnyy/opencad-symbol-autotag/releases/tag/libraries-2026.11.29)
+[下载两套图库与 SHA256 校验文件](https://github.com/fhqfnyy/opencad-symbol-autotag/releases/tag/libraries-2026.11.29.2)
 
 | 图库包 | 数量 | 来源及许可 |
 | --- | ---: | --- |
-| QET-Chinese-DXF-9028-20261129.zip | 9,028 | QElectroTech 元件集合，提交 `661f5e9c`；保留完整 `ELEMENTS.LICENSE`，其中含 CC BY 3.0 和上游附加说明 |
-| ISO10628-PID-Chinese-DXF-296-20261129.zip | 296 | Steven Baltakatei Sandoval 的公开 P&ID 图集整理版；CC BY-SA 4.0 |
+| QET-Chinese-DXF-9028-20261129-stylefix.zip | 9,028 | QElectroTech 元件集合，提交 `661f5e9c`；保留完整 `ELEMENTS.LICENSE`，其中含 CC BY 3.0 和上游附加说明 |
+| ISO10628-PID-Chinese-DXF-296-20261129-stylefix.zip | 296 | Steven Baltakatei Sandoval 的公开 P&ID 图集整理版；CC BY-SA 4.0 |
 
 每个包包含：修复过首次插入问题的 DXF、中文离线检索页、SVG 预览、中文目录、来源及作者记录、
 便携编号规则，以及原始来源文件。图块采用模型空间图元 + ATTDEF，匹配插件 0.1.1 及以上版本。
+
+样式修复版让文字随块和图层变色，清除覆盖图层颜色的真彩黑色；属性使用预置默认值，使“非门”等带附加属性的符号可以一次落点完成插入。
 
 ## 使用
 
