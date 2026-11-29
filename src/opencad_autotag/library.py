@@ -129,6 +129,8 @@ def prepare_library(source, output, rules_path):
         doc.blocks.delete_block(canonical_name, safe=True)
         destination = output / path.relative_to(source).with_name(canonical_name + ".dxf")
         destination.parent.mkdir(parents=True, exist_ok=True)
+        from .symbol_style import normalize_dxf
+        normalize_dxf(doc)
         doc.saveas(destination)
         reloaded = ezdxf.readfile(destination)
         if reloaded.audit().has_errors:

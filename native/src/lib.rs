@@ -19,7 +19,7 @@ const PANEL: &str = "ocsl_library";
 static MANIFEST: PluginManifest = PluginManifest {
     id: ID,
     name: "中文专业符号图库",
-    version: "0.2.1",
+    version: "0.2.2",
     description: "分类树、图标、预览与符号插入",
     api_version: ApiVersion::CURRENT,
     ribbon_order: 70,

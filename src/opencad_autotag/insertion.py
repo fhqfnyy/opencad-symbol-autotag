@@ -10,6 +10,7 @@ def begin_insert(host, target, row):
     """Use the real native INSERT preview with preset unit scale and zero angle."""
     handles = insert_symbol(host, target, row, [0, 0, 0])
     host.post("entities_delete", {"document_id": target, "handles": handles})
+    repair_symbol_style(host, target, {row["block"]})
     host.post("start", {"document_id": target, "cmd": "-INSERT"})
     for value in (row["block"], "S", "1", "R", "0"):
         host.post("input", {"document_id": target, "kind": "token", "text": value})
@@ -17,6 +18,48 @@ def begin_insert(host, target, row):
     command = state.get("command") or {}
     if command.get("name") != "-INSERT" or "point" not in command.get("accepts", []):
         raise RuntimeError("未能进入 OpenCAD 原生插入状态。")
+
+
+def repair_symbol_style(host, target, block_names):
+    """Repair cached definitions too, without deleting existing references."""
+    names = {name.casefold() for name in block_names}
+    entities, offset = [], 0
+    while True:
+        page = host.post("query", {"document_id": target, "detail": "full", "limit": 10000, "offset": offset})
+        batch = page.get("entities", [])
+        entities.extend(batch)
+        if len(batch) < 10000:
+            break
+        offset += len(batch)
+    texts = [e for e in entities if e.get("space", "").casefold() in names and
+             e.get("type") in {"Text", "MText", "Attribute Definition"}]
+    recolor = [e["handle"] for e in texts if e.get("properties", {}).get("common", {}).get("color") != "ByBlock"]
+    if recolor:
+        host.post("entities_set", {"document_id": target, "handles": recolor, "color": 0, "layer": "0"})
+    for entity in texts:
+        if entity.get("type") != "Attribute Definition":
+            continue
+        flags = entity.get("properties", {}).get("flags", {})
+        updates = []
+        if not flags.get("preset"):
+            updates.append({"path": "/flags/preset", "expected": False, "value": True})
+        if flags.get("verify"):
+            updates.append({"path": "/flags/verify", "expected": True, "value": False})
+        if updates:
+            host.post("set_properties", {"document_id": target, "revision": host.post("state")["revision"],
+                      "collection": "entities", "handle": entity["handle"], "updates": updates})
+    for entity in entities:
+        if entity.get("block", "").casefold() not in names:
+            continue
+        updates = []
+        for index, attribute in enumerate(entity.get("properties", {}).get("attributes", [])):
+            color = attribute.get("common", {}).get("color")
+            if color != "ByBlock":
+                updates.append({"path": f"/attributes/{index}/common/color", "expected": color, "value": "ByBlock"})
+        if updates:
+            host.post("set_properties", {"document_id": target, "revision": host.post("state")["revision"],
+                      "collection": "entities", "handle": entity["handle"], "updates": updates})
+    return len(recolor)
 
 def connect_host(pid):
     folder = Path(os.environ.get("APPDATA", "")) / "OpenCADStudio" / "automation"
@@ -92,5 +135,3 @@ def wait_state(host, predicate):
         if predicate(state): return state
         time.sleep(0.06)
     raise RuntimeError("OpenCAD 响应超时，请检查图纸是否已打开。")
-
-
