@@ -130,11 +130,14 @@ python -m unittest discover -s tests -v
 ```
 
 首次本机定制版曾对 9,324 个图块完成保存重开和属性检查，并在 GUI 面板点击插入验证了
-自动标号。开源版另有独立的合成图形测试；第三方符号全集和用户图纸均不随项目分发。
+自动标号。开源版另有独立的合成图形测试；第三方符号全集和用户图纸不随程序源码包分发。
+
+配套的 **9,028 个 QET 中文符号和 296 个 P&ID 中文符号**现已按各自许可证作为独立附件提供：
+[中文图库下载及使用说明](libraries/README.md)。它们不属于 MIT 程序源码包。
 
 ## 协议与许可
 
 代码采用 [MIT](LICENSE)。项目独立开发，与 Open CAD Studio 官方没有隶属关系。
 参考接口：[OpenCAD 官方 Automation API](https://github.com/HakanSeven12/OpenCADStudio/blob/main/docs/automation/API-SPEC.md)。
-QElectroTech、ISO 图集或其他符号文件遵循各自来源许可证；本仓库不重新授权这些文件，也不包含它们。
+QElectroTech、ISO 图集或其他符号文件遵循各自来源许可证；本仓库不重新授权这些文件，图库独立分发。
 没有运行日志、图纸、令牌或个人配置随源码上传。
