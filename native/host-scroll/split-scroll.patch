@@ -1,0 +1,22 @@
+--- a/src/ui/window/plugin_panel.rs
++++ b/src/ui/window/plugin_panel.rs
+@@ -583,6 +583,19 @@
+                 dynamic_choice_options: &self.dynamic_choice_options,
+                 svg_handles: &self.svg_handles,
+             };
++            // A top-level row of columns is a split palette: keep one title
++            // and dock handle, but give each column its own bounded viewport.
++            // Do not wrap this row in the ordinary whole-panel scroll area.
++            if let [DialogControl::Row { controls, .. }] = self.def.controls.as_slice() {
++                if controls.len() > 1 && controls.iter().all(|c| matches!(c, DialogControl::Column { .. })) {
++                    let mut panes = row![].spacing(FORM_SPACING).width(Fill).height(Fill);
++                    for control in controls {
++                        let content = form_view.view_control_inner(control, false);
++                        panes = panes.push(kit::scroll_area(content));
++                    }
++                    return kit::palette(tbar, panes, width);
++                }
++            }
+             let mut body_col = column![].spacing(FORM_SPACING).width(Fill);
+             for control in &self.def.controls {
+                 if control

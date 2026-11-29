@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 (native)
+
+- Keep the category tree and symbol gallery in one docked panel; reject the two-panel split.
+- Add the host renderer patch (`native/host-scroll/split-scroll.patch`) for per-column scrolling.
+- Document the Windows `dxcompiler.dll` startup crash and its fix for self-built hosts.
+
 ## 0.1.1
 
 - Fix first-click `Block already exists` errors when the DXF filename matches a nested definition.

@@ -19,7 +19,7 @@ const PANEL: &str = "ocsl_library";
 static MANIFEST: PluginManifest = PluginManifest {
     id: ID,
     name: "中文专业符号图库",
-    version: "0.2.3",
+    version: "0.2.4",
     description: "分类树、图标、预览与符号插入",
     api_version: ApiVersion::CURRENT,
     ribbon_order: 70,
@@ -466,6 +466,16 @@ mod tests {
         visit(&state.panel().controls, &mut BTreeSet::new());
         let mut ids = BTreeSet::new();
         visit(&state.panel().controls, &mut ids);
+        // One dock owns both columns. Never turn the tree into a second panel.
+        let panel = state.panel();
+        assert_eq!(panel.id, "ocsl_library");
+        let [C::Row { controls, .. }] = panel.controls.as_slice() else {
+            panic!("tree and gallery must share one horizontal palette");
+        };
+        assert_eq!(controls.len(), 2);
+        assert!(controls.iter().all(|c| matches!(c, C::Column { .. })));
+        assert!(ids.contains("ocsl_all"));
+        assert!(ids.contains("ocsl_query"));
         assert!(!ids.contains("ocsl_preview"));
         assert!(!ids.contains("ocsl_preview_title"));
     }
