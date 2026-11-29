@@ -19,7 +19,7 @@ const PANEL: &str = "ocsl_library";
 static MANIFEST: PluginManifest = PluginManifest {
     id: ID,
     name: "中文专业符号图库",
-    version: "0.2.0",
+    version: "0.2.1",
     description: "分类树、图标、预览与符号插入",
     api_version: ApiVersion::CURRENT,
     ribbon_order: 70,
@@ -182,27 +182,13 @@ impl State {
             button("OCSL_PREV", "上一页"),
             button("OCSL_NEXT", "下一页"),
         ]));
-        let mut preview = vec![label("ocsl_preview_title", "符号预览")];
-        if let Some(s) = self.config.symbols.get(self.selected) {
-            preview.push(svg("ocsl_preview", &s.preview, 200.0));
-            preview.push(label("ocsl_name", &s.name));
-            preview.push(label(
-                "ocsl_prefix",
-                &format!("文字符号：{} · 自动递增", s.prefix),
-            ));
-
-            preview.push(label(
-                "ocsl_hint",
-                "点击符号名称后直接插入，在绘图区点一下放置；Esc取消。",
-            ));
-        }
-        preview.push(label("ocsl_status", &self.error));
+        content.push(label("ocsl_status", &self.error));
         PanelDef::new(PANEL, "中文专业符号图库")
-            .with_width(820.0)
+            .with_width(560.0)
             .with_style(PanelStyle::Form)
             .with_command("OCSL_LIBRARY")
             .with_control(C::Row {
-                controls: vec![C::column(tree), C::column(content), C::column(preview)],
+                controls: vec![C::column(tree), C::column(content)],
                 align_h: None,
                 align_v: Some(ocs_plugin_api::dialog::VerticalAlign::Top),
             })
@@ -437,5 +423,9 @@ mod tests {
             }
         }
         visit(&state.panel().controls, &mut BTreeSet::new());
+        let mut ids = BTreeSet::new();
+        visit(&state.panel().controls, &mut ids);
+        assert!(!ids.contains("ocsl_preview"));
+        assert!(!ids.contains("ocsl_preview_title"));
     }
 }

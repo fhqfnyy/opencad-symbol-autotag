@@ -57,6 +57,16 @@ def insert_symbol(host, target, row, point):
         entities = host.post("query", {"document_id": source, "detail": "summary", "limit": 10000})["entities"]
         handles = [e["handle"] for e in entities if e.get("space") == "*Model_Space"]
         defined = host.post("block_define", {"document_id": source, "name": row["block"], "base": [0, 0, 0], "handles": handles})
+        # Keep the temporary transport reference out of global auto-numbering.
+        # Its block definition still has a blank ATTDEF for the real insertion.
+        prototypes = host.post("query", {"document_id": source, "type": "Insert", "detail": "full"})["entities"]
+        prototype = next(e for e in prototypes if e["handle"] == defined["result"]["insert"])
+        for index, attribute in enumerate(prototype.get("properties", {}).get("attributes", [])):
+            if attribute.get("tag", "").casefold() == row.get("tag", "OCS_TAG").casefold():
+                host.post("set_properties", {"document_id": source, "revision": host.post("state")["revision"],
+                          "collection": "entities", "handle": prototype["handle"],
+                          "updates": [{"path": f"/attributes/{index}/value", "expected": attribute.get("value", ""), "value": "OCSL_TEMP"}]})
+                break
         copied = host.post("entities_copy_to", {"document_id": target, "handles": [defined["result"]["insert"]]})
         host.post("activate", {"document_id": target})
         wait_state(host, lambda s: s.get("document_id") == target)

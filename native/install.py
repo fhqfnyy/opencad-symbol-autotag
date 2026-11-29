@@ -36,6 +36,7 @@ def collect(manifests, destination):
             if isinstance(category, str): category = [category]
             rows.append({"name": row["name"], "block": row["block"], "file": str(file.resolve()),
                          "preview": str(preview_file), "prefix": row.get("autonumber", {}).get("prefix", row.get("prefix", "Z")),
+                         "tag": row.get("autonumber", {}).get("tag", row.get("tag", "OCS_TAG")),
                          "category": ["01 给排水 · P&ID" if pid else "02 电气 · QET"] + category})
     return rows
 

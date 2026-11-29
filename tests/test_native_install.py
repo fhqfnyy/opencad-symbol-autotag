@@ -18,10 +18,11 @@ class NativeInstallTests(unittest.TestCase):
             (root / "pump.svg").write_text(source)
             manifest = root / "manifest.json"
             manifest.write_text(json.dumps({"symbols": [{"id": 1, "name": "泵", "block": "ISO10628_PUMP",
-                "file": "pump.dxf", "preview": "pump.svg", "category": "液体泵", "autonumber": {"prefix": "P"}}]}), encoding="utf-8")
+                "file": "pump.dxf", "preview": "pump.svg", "category": "液体泵", "autonumber": {"prefix": "P", "tag": "LABEL_9"}}]}), encoding="utf-8")
             rows = installer.collect([manifest], root / "installed")
             self.assertEqual(rows[0]["file"], str((root / "pump.dxf").resolve()))
             self.assertEqual(rows[0]["prefix"], "P")
+            self.assertEqual(rows[0]["tag"], "LABEL_9")
             self.assertEqual(rows[0]["category"], ["01 给排水 · P&ID", "液体泵"])
             self.assertIn('fill="#ffffff"', Path(rows[0]["preview"]).read_text())
             self.assertEqual((root / "pump.svg").read_text(), source)

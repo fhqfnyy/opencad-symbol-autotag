@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 
 
 def parent_pid(pid):
@@ -38,6 +39,7 @@ def main():
     args = parser.parse_args()
     sys.path.insert(0, str(Path(__file__).parent / "python"))
     from opencad_autotag.insertion import connect_host, begin_insert
+    from opencad_autotag.engine import Numberer
     config = json.loads(args.config.read_text(encoding="utf-8"))
     row = next(s for s in config["symbols"] if s["block"] == args.block)
     host, state = connect_host(parent_pid(os.getppid()))
@@ -46,8 +48,23 @@ def main():
         raise RuntimeError("当前图纸已切换，请在目标图纸中重新点击插入。")
     if state.get("command") or state.get("modal") or state.get("block_editor") or state.get("read_only"):
         raise RuntimeError("请先结束当前命令或对话框，并使用可编辑图纸。")
+    row.setdefault("tag", "OCS_TAG")
+    numberer = Numberer([row])
+    numberer.scan(host, state)
     begin_insert(host, target, row)
-    print("已选中 " + row["name"] + "，在绘图区点击放置，Esc取消。")
+    # Number only references created after this selection. This also works in
+    # support/demo folders and when the optional global observer is stopped.
+    while True:
+        state = host.post("state")
+        if state.get("document_id") != target:
+            print("已切换图纸；请回到目标图纸检查插入编号。")
+            return
+        if not state.get("command") and not state.get("operation") and not state.get("modal"):
+            changes = numberer.scan(host, state)
+            codes = [change["code"] for change in changes]
+            print("已插入：" + "、".join(codes) if codes else "插入已结束；已有编号保留，Esc取消不生成编号。")
+            return
+        time.sleep(.12)
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@
 
 **插入 CAD 符号后，自动生成 M1、KM1、P1、V1 等“文字符号＋编号”。**
 
-新增 [OpenCAD 内部树形图库插件](native/README.md)：分类树、图标列表、大图预览；点击符号名称即进入原生插入预览，在绘图区点击一次放置。使用配套的 9324 个中文 QET / ISO10628 符号，继续自动编号。
+新增 [OpenCAD 内部树形图库插件](native/README.md)：分类树、图标列表；点击符号名称即进入原生插入预览，在绘图区点击一次放置并自动编号。使用配套的 9324 个中文 QET / ISO10628 符号。
 
 An open-source Windows extension for **Open CAD Studio** that assigns per-drawing,
 per-prefix identifiers to newly inserted block references. Chinese management UI;
