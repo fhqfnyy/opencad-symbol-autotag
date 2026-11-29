@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opencad-symbol-autotag"
+version = "0.1.0"
+description = "Automatic per-drawing symbol identifiers for Open CAD Studio"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "fhqfnyy"}]
+classifiers = ["Programming Language :: Python :: 3", "Operating System :: Microsoft :: Windows", "Topic :: Multimedia :: Graphics :: Editors :: Vector-Based"]
+dependencies = []
+
+[project.optional-dependencies]
+library = ["ezdxf>=1.4.3,<2"]
+
+[project.scripts]
+opencad-autotag = "opencad_autotag.cli:main"
+
+[project.urls]
+Repository = "https://github.com/fhqfnyy/opencad-symbol-autotag"
+Issues = "https://github.com/fhqfnyy/opencad-symbol-autotag/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]

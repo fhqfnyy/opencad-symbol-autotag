@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "poll_interval": 0.6,
+  "excluded_roots": [],
+  "items": [
+    {"name": "电动机 / Motor", "block": "DEMO_MOTOR", "tag": "OCS_TAG", "prefix": "M"},
+    {"name": "泵 / Pump", "block": "DEMO_PUMP", "tag": "OCS_TAG", "prefix": "P"},
+    {"name": "阀门 / Valve", "block": "DEMO_VALVE", "tag": "OCS_TAG", "prefix": "V"}
+  ]
+}
