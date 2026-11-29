@@ -19,7 +19,7 @@ const PANEL: &str = "ocsl_library";
 static MANIFEST: PluginManifest = PluginManifest {
     id: ID,
     name: "中文专业符号图库",
-    version: "0.2.2",
+    version: "0.2.3",
     description: "分类树、图标、预览与符号插入",
     api_version: ApiVersion::CURRENT,
     ribbon_order: 70,
@@ -51,6 +51,7 @@ struct State {
     category: Vec<String>,
     query: String,
     page: usize,
+    page_size: usize,
     selected: usize,
     error: String,
 }
@@ -80,6 +81,7 @@ impl State {
             category: vec![],
             query: String::new(),
             page: 0,
+            page_size: load_page_size(),
             selected: 0,
             error,
         }
@@ -147,28 +149,42 @@ impl State {
             button("OCSL_SEARCH", "搜索"),
             button("OCSL_CLEAR", "清空"),
         ]));
+        content.push(C::row(
+            [24, 48, 96]
+                .iter()
+                .map(|size| {
+                    button(
+                        &format!("OCSL_SIZE_{size}"),
+                        &format!(
+                            "{}{size}/页",
+                            if *size == self.page_size { "●" } else { "" }
+                        ),
+                    )
+                })
+                .collect(),
+        ));
         content.push(label(
             "ocsl_count",
             &format!(
                 "{} 个符号 · 第 {}/{} 页",
                 matches.len(),
                 self.page + 1,
-                ((matches.len() + 5) / 6).max(1)
+                ((matches.len() + self.page_size - 1) / self.page_size).max(1)
             ),
         ));
         for group in matches
             .iter()
-            .skip(self.page * 6)
-            .take(6)
+            .skip(self.page * self.page_size)
+            .take(self.page_size)
             .collect::<Vec<_>>()
-            .chunks(2)
+            .chunks(3)
         {
             let cards = group
                 .iter()
                 .map(|&&i| {
                     let s = &self.config.symbols[i];
                     C::column(vec![
-                        svg(&format!("ocsl_icon_{i}"), &s.preview, 70.0),
+                        svg(&format!("ocsl_icon_{i}"), &s.preview, 48.0),
                         button(
                             &format!("OCSL_PICK_{i}"),
                             &format!("{}{}", if self.selected == i { "● " } else { "" }, s.name),
@@ -199,6 +215,17 @@ fn config_path() -> PathBuf {
         .join("OpenCADStudio/plugins")
         .join(ID)
         .join("library.json")
+}
+fn settings_path() -> PathBuf {
+    config_path().with_file_name("browser-settings.json")
+}
+fn load_page_size() -> usize {
+    std::fs::read_to_string(settings_path())
+        .ok()
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+        .and_then(|v| v.get("page_size").and_then(|n| n.as_u64()))
+        .filter(|n| [24, 48, 96].contains(n))
+        .unwrap_or(48) as usize
 }
 fn button(cmd: &str, text: &str) -> C {
     C::Button {
@@ -287,6 +314,19 @@ impl BuiltinPlugin for Library {
             if i < s.config.symbols.len() {
                 s.selected = i;
             }
+        } else if let Some(size) = cmd
+            .strip_prefix("OCSL_SIZE_")
+            .and_then(|s| s.parse::<usize>().ok())
+        {
+            if [24, 48, 96].contains(&size) {
+                s.page_size = size;
+                s.page = 0;
+                if let Err(error) =
+                    std::fs::write(settings_path(), format!("{{\"page_size\":{size}}}\n"))
+                {
+                    s.error = format!("已切换显示数量，但设置未保存：{error}");
+                }
+            }
         } else {
             match cmd {
                 "OCSL_ALL" => {
@@ -313,7 +353,7 @@ impl BuiltinPlugin for Library {
                     s.page = s.page.saturating_sub(1);
                 }
                 "OCSL_NEXT" => {
-                    if (s.page + 1) * 6 < s.matches().len() {
+                    if (s.page + 1) * s.page_size < s.matches().len() {
                         s.page += 1;
                     }
                 }
@@ -406,6 +446,7 @@ mod tests {
             category: vec![],
             query: String::new(),
             page: 0,
+            page_size: 48,
             selected: 0,
             error: String::new(),
         };
@@ -427,5 +468,62 @@ mod tests {
         visit(&state.panel().controls, &mut ids);
         assert!(!ids.contains("ocsl_preview"));
         assert!(!ids.contains("ocsl_preview_title"));
+    }
+
+    #[test]
+    fn larger_pages_do_not_skip_or_repeat_symbols() {
+        let mut state = State {
+            config: Config {
+                symbols: (0..100)
+                    .map(|i| Symbol {
+                        name: format!("泵{i}"),
+                        block: format!("PUMP_{i}"),
+                        file: String::new(),
+                        preview: String::new(),
+                        prefix: "P".into(),
+                        category: vec![],
+                    })
+                    .collect(),
+                ..Config::default()
+            },
+            categories: vec![],
+            expanded: BTreeSet::new(),
+            category: vec![],
+            query: String::new(),
+            page: 0,
+            page_size: 48,
+            selected: 0,
+            error: String::new(),
+        };
+        fn icons(controls: &[C], result: &mut Vec<usize>) {
+            for control in controls {
+                if let Some(i) = control
+                    .id()
+                    .and_then(|id| id.strip_prefix("ocsl_icon_"))
+                    .and_then(|id| id.parse().ok())
+                {
+                    result.push(i);
+                }
+                match control {
+                    C::Row { controls, .. } | C::Column { controls, .. } => icons(controls, result),
+                    _ => {}
+                }
+            }
+        }
+        for (page, expected) in [
+            (0, (0..48).collect::<Vec<_>>()),
+            (1, (48..96).collect()),
+            (2, (96..100).collect()),
+        ] {
+            state.page = page;
+            let mut actual = vec![];
+            icons(&state.panel().controls, &mut actual);
+            assert_eq!(actual, expected);
+        }
+        state.page = 0;
+        state.page_size = 96;
+        let mut actual = vec![];
+        icons(&state.panel().controls, &mut actual);
+        assert_eq!(actual, (0..96).collect::<Vec<_>>());
     }
 }
