@@ -12,3 +12,6 @@ dist/
 rules.local.json
 service.pid.json
 .env*
+
+native/target/
+*.dll

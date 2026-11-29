@@ -5,6 +5,8 @@
 
 **插入 CAD 符号后，自动生成 M1、KM1、P1、V1 等“文字符号＋编号”。**
 
+新增 [OpenCAD 内部树形图库插件](native/README.md)：分类树、图标列表、大图预览；点击符号名称即进入原生插入预览，在绘图区点击一次放置。使用配套的 9324 个中文 QET / ISO10628 符号，继续自动编号。
+
 An open-source Windows extension for **Open CAD Studio** that assigns per-drawing,
 per-prefix identifiers to newly inserted block references. Chinese management UI;
 no cloud service required.
@@ -18,8 +20,7 @@ no cloud service required.
 - 中文窗口可搜索元件、批量调整前缀、启用或暂停自动编号。
 - 图库准备工具处理副本，保留矢量几何、原比例和连接位置，避免覆盖源库。
 
-这是使用 OpenCAD **官方本机自动化接口**的外部扩展，后台运行；并非在
-Plugin Manager 中载入的 Rust DLL，也不是 Autodesk AutoCAD 插件。
+自动编号引擎通过 OpenCAD 官方本机自动化接口在后台运行。可选的 `native/` Rust DLL 提供软件内部停靠面板，使用 GPL-3.0-only；Python 引擎仍为 MIT。
 
 ## 环境
 

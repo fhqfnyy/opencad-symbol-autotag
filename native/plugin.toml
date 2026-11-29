@@ -1,0 +1,14 @@
+[plugin]
+id = "fhqfnyy.symbol_library"
+name = "中文专业符号图库"
+version = "0.2.0"
+description = "OpenCAD 内置停靠面板：分类树、符号图标、预览与自动编号插入"
+author = "fhqfnyy"
+license = "GPL-3.0-only"
+repository = "fhqfnyy/opencad-symbol-autotag"
+
+[opencad]
+api_version = 28
+ribbon_order = 70
+command_prefixes = ["OCSL_"]
+xdata_apps = []
