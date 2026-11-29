@@ -57,6 +57,39 @@ class NativeHost:
 
 @unittest.skipUnless(os.environ.get("OPENCAD_EXE"), "Set OPENCAD_EXE for real-engine integration")
 class NativeIntegrationTests(unittest.TestCase):
+    def test_prepared_file_import_has_no_name_collision_and_exposes_tag(self):
+        from opencad_autotag.library import prepare_library
+        from opencad_autotag.config import load_config
+
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            source, output = directory / "source", directory / "output"
+            source.mkdir()
+            doc = ezdxf.new("R2010")
+            block = doc.blocks.new("DEMO_PUMP")
+            block.add_circle((0, 0), 5)
+            doc.modelspace().add_blockref(block.name, (0, 0))
+            doc.saveas(source / "pump.dxf")
+            rules_path = directory / "rules.json"
+            prepare_library(source, output, rules_path)
+            rule = load_config(rules_path)["items"][0]
+            host = NativeHost(os.environ["OPENCAD_EXE"], directory)
+            try:
+                did = host.post("open", {"path": str(output / (rule["block"] + ".dxf"))})["state"]["document_id"]
+                numberer = Numberer([rule])
+                numberer.scan(host, host.post("state"))
+                entities = host.post("query", {"document_id": did, "detail": "summary"})["entities"]
+                handles = [e["handle"] for e in entities if e.get("space") == "*Model_Space"]
+                # Mirrors the palette's model-space-as-block import, rather than bypassing it.
+                host.post("block_define", {"document_id": did, "name": rule["block"],
+                                           "base": [0, 0, 0], "handles": handles})
+                changes = numberer.scan(host, host.post("state"))
+                self.assertEqual([r["code"] for r in changes], ["P1"])
+                refs = host.post("query", {"document_id": did, "type": "Insert", "detail": "full"})["entities"]
+                self.assertEqual(refs[0]["attributes"]["OCS_TAG"], "P1")
+            finally:
+                host.close()
+
     def test_insertion_copy_manual_restart_and_dwg_roundtrip(self):
         with tempfile.TemporaryDirectory() as folder:
             directory = Path(folder)

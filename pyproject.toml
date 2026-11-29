@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "opencad-symbol-autotag"
-version = "0.1.0"
+version = "0.1.1"
 description = "Automatic per-drawing symbol identifiers for Open CAD Studio"
 readme = "README.md"
 requires-python = ">=3.10"

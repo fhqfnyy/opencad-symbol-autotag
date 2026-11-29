@@ -113,14 +113,28 @@ def prepare_library(source, output, rules_path):
         else:
             attribute.dxf.style = "OCS_AUTOTAG_TEXT"
             attribute.dxf.flags = (attribute.dxf.flags | 8) & ~1
-        destination = output / path.relative_to(source)
+        # OpenCAD Libraries imports a file's MODEL SPACE as a block named after the file.
+        # A same-named nested block causes "Block already exists" on the first click;
+        # a differently named nested INSERT hides the identifier inside a wrapper.
+        # Export direct geometry + ATTDEF, with the filename equal to the canonical rule name.
+        canonical_name = block.name
+        matrix = reference.matrix44()
+        if reference.get_attrib(tag).dxf.text.strip():
+            raise ValueError(f"Prototype already has a manual identifier: {path.name}")
+        doc.modelspace().delete_entity(reference)
+        for entity in list(block):
+            block.unlink_entity(entity)
+            doc.modelspace().add_entity(entity)
+            entity.transform(matrix)
+        doc.blocks.delete_block(canonical_name, safe=True)
+        destination = output / path.relative_to(source).with_name(canonical_name + ".dxf")
         destination.parent.mkdir(parents=True, exist_ok=True)
         doc.saveas(destination)
         reloaded = ezdxf.readfile(destination)
         if reloaded.audit().has_errors:
             raise ValueError(f"DXF audit failed: {path.name}")
-        items.append({"name": path.stem, "block": block.name, "tag": tag,
-                      "prefix": infer_prefix(path.stem + " " + block.name)})
+        items.append({"name": path.stem, "block": canonical_name, "tag": tag,
+                      "prefix": infer_prefix(path.stem + " " + canonical_name)})
     # Exclude both source and output symbol prototypes from the observer.
     save_config(rules_path, {"version": 1, "poll_interval": 0.6,
                             "excluded_roots": [str(source), str(output)], "items": items})

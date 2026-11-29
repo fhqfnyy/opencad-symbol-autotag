@@ -35,18 +35,23 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(original, path.read_bytes())
         rule = load_config(self.rules)["items"][0]
         self.assertEqual(rule["prefix"], "M")
-        doc = ezdxf.readfile(self.output / path.name)
-        self.assertIsNotNone(doc.blocks[rule["block"]].get_attdef(rule["tag"]))
-        self.assertEqual(doc.modelspace().query("INSERT")[0].get_attrib(rule["tag"]).dxf.text, "")
+        doc = ezdxf.readfile(self.output / (rule["block"] + ".dxf"))
+        self.assertIsNotNone(doc.modelspace().query("ATTDEF").first)
+        self.assertEqual(doc.modelspace().query("ATTDEF")[0].dxf.text, "")
+        self.assertFalse(list(doc.modelspace().query("INSERT")))
+        self.assertNotIn(rule["block"], doc.blocks)
 
     def test_nonzero_base_rotation_scale_transform_once(self):
         path = self.prototype(True)
+        original = ezdxf.readfile(path)
+        original_ref = original.modelspace().query("INSERT")[0]
         prepare_library(self.source, self.output, self.rules)
-        doc = ezdxf.readfile(self.output / path.name)
-        ref = doc.modelspace().query("INSERT")[0]
-        definition = doc.blocks[ref.dxf.name].get_attdef("OCS_TAG")
-        expected = ref.matrix44().transform(definition.dxf.insert)
-        self.assertTrue(expected.isclose(ref.get_attrib("OCS_TAG").dxf.insert))
+        doc = ezdxf.readfile(self.output / "DEMO_MOTOR.dxf")
+        # Source geometry and inserted ATTDEF must undergo the prototype transform exactly once.
+        expected_center = original_ref.matrix44().transform((10, 20, 0))
+        self.assertTrue(doc.modelspace().query("CIRCLE")[0].dxf.center.isclose(expected_center))
+        definition = doc.modelspace().query("ATTDEF")[0]
+        self.assertTrue(definition.dxf.insert.isclose((93, 213, 0), abs_tol=1e-6))
 
     def test_nested_or_existing_output_refused(self):
         self.prototype()
@@ -71,7 +76,7 @@ class LibraryTests(unittest.TestCase):
         doc.saveas(self.source / "pump.dxf")
         prepare_library(self.source, self.output, self.rules)
         result = ezdxf.readfile(self.output / "pump.dxf")
-        self.assertTrue(result.blocks["pump"].query("CIRCLE")[0].dxf.center.isclose((12, 34, 0)))
+        self.assertTrue(result.modelspace().query("CIRCLE")[0].dxf.center.isclose((12, 34, 0)))
 
     def test_config_rejects_duplicate_or_invalid_prefix(self):
         rule = {"block": "TEST", "tag": "OCS_TAG", "prefix": "M"}
