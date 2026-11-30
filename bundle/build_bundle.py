@@ -73,6 +73,10 @@ def main():
                     (licenses/("DXC-"+Path(name).name)).write_bytes(archive.read(name))
         with zipfile.ZipFile(a.python_archive) as archive:
             archive.extractall(stage/"python")  # Official PSF archive only.
+        # The patched Rust host links the MSVC runtime dynamically. Ship the
+        # official redistributable DLLs beside it, not just beside Python.
+        for name in ["vcruntime140.dll","vcruntime140_1.dll"]:
+            shutil.copy2(stage/"python"/name,stage/"host"/name)
         (stage/"libraries").mkdir();libraries=[]
         for package in a.library_archive:
             with zipfile.ZipFile(package) as archive:
