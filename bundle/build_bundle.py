@@ -42,48 +42,55 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--registry-root",type=Path,default=Path.home()/".cargo/registry/src")
     p.add_argument("--runtime-only",action="store_true",help="Stage an installer for isolated tests")
+    p.add_argument("--source-only",action="store_true",help="Rebuild source for an existing staged runtime")
     a=p.parse_args();repo=Path(__file__).resolve().parents[1];out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
     stage=out/f"OpenCAD-Symbol-Library-{VERSION}-Windows-x64"
-    if stage.exists(): raise FileExistsError("Use a fresh output/staging directory")
-    stage.mkdir();print("Staging",stage,flush=True)
-    shutil.copy2(repo/"bundle/install_bundle.py",stage/"install_bundle.py")
-    cmd=(repo/"bundle/Install.cmd").read_text(encoding="utf-8").replace("\n","\r\n")
-    (stage/"一键安装.cmd").write_bytes(cmd.encode("utf-8"))
-    shutil.copy2(repo/"bundle/README.zh-CN.md",stage/"使用说明.md")
-    shutil.copytree(repo/"native",stage/"native",ignore=shutil.ignore_patterns("target","__pycache__","*.pyc","Cargo.lock"))
-    shutil.copytree(repo/"src/opencad_autotag",stage/"native/python/opencad_autotag",ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
-    shutil.copy2(repo/"LICENSE",stage/"native/python/LICENSE")
-    shutil.copy2(a.native_dll,stage/"native/opencad_symbol_library.dll")
-    (stage/"host").mkdir();shutil.copy2(a.host_exe,stage/"host/OpenCADStudio.exe")
-    licenses=stage/"licenses";licenses.mkdir()
     host=a.host_workspace/f"OpenCADStudio-{HOST_REV}"
-    for item in host.glob("LICENSE*"): shutil.copy2(item,licenses/("OpenCAD-"+item.name))
-    with zipfile.ZipFile(a.dxc_archive) as archive:
-        for name in ["bin/x64/dxcompiler.dll","bin/x64/dxil.dll"]:
-            (stage/"host"/Path(name).name).write_bytes(archive.read(name))
-        for name in archive.namelist():
-            if Path(name).name.lower().startswith("license"):
-                (licenses/("DXC-"+Path(name).name)).write_bytes(archive.read(name))
-    with zipfile.ZipFile(a.python_archive) as archive:
-        archive.extractall(stage/"python")  # Official PSF archive only.
-    (stage/"libraries").mkdir();libraries=[]
-    for package in a.library_archive:
-        with zipfile.ZipFile(package) as archive:
-            metadata=json.loads(archive.read("manifest.json"))
-        kind="qet" if metadata["count"]==9028 else "pid"
-        shutil.copy2(package,stage/"libraries"/package.name)
-        libraries.append({"kind":kind,"count":metadata["count"],"archive":"libraries/"+package.name})
-    if sorted(x["count"] for x in libraries)!=[296,9028]: raise ValueError("Need both complete libraries")
-    payload={"version":VERSION,"host_commit":HOST_REV,"iced_commit":ICED_REV,"libraries":libraries,
-             "third_party":{"python":{"version":"3.12.10","archive_sha256":digest(a.python_archive),
-                 "url":"https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip"},
-                 "dxc":{"version":"v1.7.2308","archive_sha256":digest(a.dxc_archive),
-                 "url":"https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.7.2308"}},"sha256":{}}
-    for file in sorted(stage.rglob("*")):
-        if file.is_file(): payload["sha256"][file.relative_to(stage).as_posix()]=digest(file)
-    (stage/"payload.json").write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8")
-    runtime=out/(stage.name+".zip");zip_tree(stage,runtime);print("Runtime ZIP",runtime.stat().st_size,flush=True)
-    if a.runtime_only: return
+    runtime=out/(stage.name+".zip")
+    if a.source_only:
+        if not runtime.is_file() or not (stage/"payload.json").is_file():
+            raise FileNotFoundError("Stage a runtime before --source-only")
+    else:
+        if stage.exists(): raise FileExistsError("Use a fresh output/staging directory")
+        stage.mkdir();print("Staging",stage,flush=True)
+        shutil.copy2(repo/"bundle/install_bundle.py",stage/"install_bundle.py")
+        cmd=(repo/"bundle/Install.cmd").read_text(encoding="utf-8").replace("\n","\r\n")
+        (stage/"一键安装.cmd").write_bytes(cmd.encode("utf-8"))
+        shutil.copy2(repo/"bundle/README.zh-CN.md",stage/"使用说明.md")
+        shutil.copytree(repo/"native",stage/"native",ignore=shutil.ignore_patterns("target","__pycache__","*.pyc","Cargo.lock"))
+        shutil.copytree(repo/"src/opencad_autotag",stage/"native/python/opencad_autotag",ignore=shutil.ignore_patterns("__pycache__","*.pyc"))
+        shutil.copy2(repo/"LICENSE",stage/"native/python/LICENSE")
+        shutil.copy2(a.native_dll,stage/"native/opencad_symbol_library.dll")
+        (stage/"host").mkdir();shutil.copy2(a.host_exe,stage/"host/OpenCADStudio.exe")
+        licenses=stage/"licenses";licenses.mkdir()
+        host=a.host_workspace/f"OpenCADStudio-{HOST_REV}"
+        for item in host.glob("LICENSE*"): shutil.copy2(item,licenses/("OpenCAD-"+item.name))
+        with zipfile.ZipFile(a.dxc_archive) as archive:
+            for name in ["bin/x64/dxcompiler.dll","bin/x64/dxil.dll"]:
+                (stage/"host"/Path(name).name).write_bytes(archive.read(name))
+            for name in archive.namelist():
+                if Path(name).name.lower().startswith("license"):
+                    (licenses/("DXC-"+Path(name).name)).write_bytes(archive.read(name))
+        with zipfile.ZipFile(a.python_archive) as archive:
+            archive.extractall(stage/"python")  # Official PSF archive only.
+        (stage/"libraries").mkdir();libraries=[]
+        for package in a.library_archive:
+            with zipfile.ZipFile(package) as archive:
+                metadata=json.loads(archive.read("manifest.json"))
+            kind="qet" if metadata["count"]==9028 else "pid"
+            shutil.copy2(package,stage/"libraries"/package.name)
+            libraries.append({"kind":kind,"count":metadata["count"],"archive":"libraries/"+package.name})
+        if sorted(x["count"] for x in libraries)!=[296,9028]: raise ValueError("Need both complete libraries")
+        payload={"version":VERSION,"host_commit":HOST_REV,"iced_commit":ICED_REV,"libraries":libraries,
+                 "third_party":{"python":{"version":"3.12.10","archive_sha256":digest(a.python_archive),
+                     "url":"https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip"},
+                     "dxc":{"version":"v1.7.2308","archive_sha256":digest(a.dxc_archive),
+                     "url":"https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.7.2308"}},"sha256":{}}
+        for file in sorted(stage.rglob("*")):
+            if file.is_file(): payload["sha256"][file.relative_to(stage).as_posix()]=digest(file)
+        (stage/"payload.json").write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8")
+        runtime=out/(stage.name+".zip");zip_tree(stage,runtime);print("Runtime ZIP",runtime.stat().st_size,flush=True)
+        if a.runtime_only: return
 
     # Include modified projects, pinned Git dependencies and every registry
     # source in the lockfiles, so the corresponding source is self-contained.
@@ -137,10 +144,20 @@ def main():
             candidates=list(a.registry_root.glob("*/"+name+"-"+version))
             if not candidates: raise FileNotFoundError("Fetch the locked source first: "+name+"-"+version)
             base=candidates[0]
-            checksum=json.loads((base/".cargo-checksum.json").read_text(encoding="utf-8"))
-            if checksum.get("package")!=package["checksum"]: raise ValueError("Registry checksum mismatch: "+name)
+            checksum_file=base/".cargo-checksum.json"
+            if checksum_file.exists():
+                checksum=json.loads(checksum_file.read_text(encoding="utf-8"))
+                if checksum.get("package")!=package["checksum"]: raise ValueError("Registry checksum mismatch: "+name)
+            file_checksums={}
             for file in sorted(base.rglob("*")):
-                if file.is_file(): archive.write(file,"vendor/"+name+"-"+version+"/"+file.relative_to(base).as_posix())
+                if file.is_file() and file.name not in {".cargo-ok",".cargo-checksum.json"}:
+                    relative=file.relative_to(base).as_posix()
+                    archive.write(file,"vendor/"+name+"-"+version+"/"+relative)
+                    file_checksums[relative]=digest(file)
+            # Recent Cargo caches omit this file; vendored directory sources
+            # need it, including each file hash and the original lock checksum.
+            archive.writestr("vendor/"+name+"-"+version+"/.cargo-checksum.json",
+                             json.dumps({"files":file_checksums,"package":package["checksum"]},sort_keys=True))
         archive.writestr(".cargo/config.toml",'[source.crates-io]\nreplace-with = "vendored-sources"\n[source.vendored-sources]\ndirectory = "vendor"\n')
         print("Vendored registry sources",len(registry),flush=True)
         readme=f'''# Corresponding source / 对应源码 {VERSION}
