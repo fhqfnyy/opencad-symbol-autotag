@@ -23,7 +23,7 @@ def digest(path):
 
 
 def zip_tree(folder, output):
-    with zipfile.ZipFile(output,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
+    with zipfile.ZipFile(output,"w",zipfile.ZIP_DEFLATED,compresslevel=6,strict_timestamps=False) as archive:
         for file in sorted(folder.rglob("*")):
             if file.is_file(): archive.write(file,file.relative_to(folder).as_posix())
     with zipfile.ZipFile(output) as archive:
@@ -121,7 +121,7 @@ def main():
     def allowed(file,base):
         rel=file.relative_to(base)
         return file.is_file() and not any(x in {"target",".git","__pycache__","node_modules"} for x in rel.parts) and not file.name.endswith((".bak",".pyc"))
-    with zipfile.ZipFile(source,"w",zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
+    with zipfile.ZipFile(source,"w",zipfile.ZIP_DEFLATED,compresslevel=6,strict_timestamps=False) as archive:
         for base,prefix in [(host,"host/"+host.name),(a.host_workspace/"deps","host/deps"),(dev/"sdk","native-sdk")]:
             count=0
             for file in sorted(base.rglob("*")):

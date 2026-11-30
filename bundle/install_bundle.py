@@ -102,6 +102,17 @@ def create_shortcut(shortcut, pythonw, command_args, working_dir):
     subprocess.run(["powershell.exe", "-NoProfile", "-Command", script], check=True, creationflags=0x08000000)
 
 
+def copy_runtime(source, destination):
+    # A previous observer can still be using identical Python DLLs. Reuse
+    # those files rather than trying to overwrite loaded Windows modules.
+    for file in source.rglob("*"):
+        if not file.is_file(): continue
+        target = destination / file.relative_to(source)
+        if target.is_file() and digest(target) == digest(file): continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(file, target)
+
+
 def unpack_libraries(root, manifest, library_root, data_root):
     manifests = []
     # Preflight every destination before changing any existing library file.
@@ -166,7 +177,7 @@ def install(args):
     rows = existing_rows(settings, args.library_dir)
     # Install the private interpreter permanently; paths never point into the download folder.
     interpreter = data_root / "runtime/python"
-    shutil.copytree(root / "python", interpreter, dirs_exist_ok=True)
+    copy_runtime(root / "python", interpreter)
     destination.mkdir(parents=True, exist_ok=True)
     if rows is None:
         manifests = unpack_libraries(root, manifest, args.library_dir, data_root)

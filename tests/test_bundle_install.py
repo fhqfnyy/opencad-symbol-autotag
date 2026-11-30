@@ -15,6 +15,16 @@ spec.loader.exec_module(installer)
 
 
 class BundleInstallTests(unittest.TestCase):
+    def test_reinstall_reuses_identical_interpreter_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); source=root/"source"; target=root/"target"
+            source.mkdir(); target.mkdir()
+            (source/"python312.dll").write_bytes(b"same runtime")
+            (target/"python312.dll").write_bytes(b"same runtime")
+            with patch.object(installer.shutil,"copy2") as copy:
+                installer.copy_runtime(source,target)
+                copy.assert_not_called()
+
     def test_archive_paths_cannot_escape_destination(self):
         with tempfile.TemporaryDirectory() as directory:
             for name in ["../escape", "C:/escape", "/absolute", "a/../../escape", "a\\escape"]:
