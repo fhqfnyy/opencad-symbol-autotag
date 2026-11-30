@@ -14,6 +14,8 @@ Windows Open CAD Studio 2026.47 / 插件 API 28。界面由宿主绘制，位于
 
 ## 安装
 
+推荐 [0.2.5 完整安装包](https://github.com/fhqfnyy/opencad-symbol-autotag/releases/tag/native-v0.2.5)：解压后关闭 OpenCAD，双击 `一键安装.cmd`。包含专用 Python、9324 个符号和必要的宿主修复；可复用有效的现有图库。[详细说明](../bundle/README.zh-CN.md)。下面是仅部署 DLL 的手动方式。
+
 下载并解压本仓库的原生插件安装包，同时解压配套 QET 与 ISO10628 图库包。需要 Windows Python 3.10 或更新版本，插入桥只使用标准库。
 
 ```powershell

@@ -7,6 +7,8 @@
 
 新增 [OpenCAD 内部树形图库插件](native/README.md)：分类树、图标列表；点击符号名称即进入原生插入预览，在绘图区点击一次放置并自动编号。使用配套的 9324 个中文 QET / ISO10628 符号。
 
+**Windows 推荐下载 [0.2.5 完整安装包](https://github.com/fhqfnyy/opencad-symbol-autotag/releases/tag/native-v0.2.5)**：包含两套图库、专用 Python、独立滚动和卡顿修复所需的兼容宿主。全部解压，保存并关闭 OpenCAD，再运行 `一键安装.cmd`。[安装说明与备份](bundle/README.zh-CN.md)。下文的源码安装方式用于单独部署 Python 编号服务。
+
 An open-source Windows extension for **Open CAD Studio** that assigns per-drawing,
 per-prefix identifiers to newly inserted block references. Chinese management UI;
 no cloud service required.

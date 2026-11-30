@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.5 (native bundle)
+
+- Publish an offline Windows installer with private Python, both Chinese libraries, the patched host and official DXC runtime.
+- Validate checksums, preserve existing libraries, back up the host/plugin, and refuse installation over a running CAD session or another host version.
+- Include corresponding host, iced, native SDK, dependency and plugin sources with portable Cargo paths.
+
 ## Performance fix (2026-11-30)
 
 - Retain SVG trees measured by layout even when their previews are clipped off screen, preventing reparsing on every frame of a large gallery page.
