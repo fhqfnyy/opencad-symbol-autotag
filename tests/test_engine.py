@@ -16,6 +16,7 @@ class FakeHost:
         self.entities = []
         self.texts = []
         self.writes = []
+        self.state_requests = []
         self.extra_state = {}
         self.change_on_query = False
 
@@ -27,6 +28,7 @@ class FakeHost:
     def post(self, op, parameters=None):
         p = parameters or {}
         if op == "state":
+            self.state_requests.append(dict(p))
             return self.state()
         if op == "query":
             if self.change_on_query:
@@ -64,6 +66,13 @@ class NumberingTests(unittest.TestCase):
         self.host.add(entity("10"), entity("11"), entity("12", block="PUMP"))
         self.scan()
         self.assertEqual(self.host.writes, ["M1", "M2", "P1"])
+
+    def test_write_guard_requests_metadata_only_state(self):
+        self.host.add(entity("10"))
+        self.scan()
+        self.assertEqual(self.host.writes, ["M1"])
+        self.assertTrue(self.host.state_requests)
+        self.assertTrue(all(p == {"compact": True} for p in self.host.state_requests))
 
     def test_attach_preserves_existing_blank_and_manual_tags(self):
         self.host.add(entity("10"), entity("11", "M7"))

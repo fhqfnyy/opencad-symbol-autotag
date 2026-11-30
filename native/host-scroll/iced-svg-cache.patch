@@ -1,0 +1,34 @@
+--- a/wgpu/src/image/vector.rs
++++ b/wgpu/src/image/vector.rs
+@@ -49,6 +49,9 @@
+ impl Cache {
+     /// Load svg
+     pub fn load(&mut self, handle: &svg::Handle) -> &Svg {
++        // Layout measures off-screen images too. They are still in use even
++        // when clipped out of drawing; keep their parsed trees between frames.
++        let _ = self.svg_hits.insert(handle.id());
+         if self.svgs.contains_key(&handle.id()) {
+             return self.svgs.get(&handle.id()).unwrap();
+         }
+@@ -216,3 +219,21 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++mod gallery_cache_tests {
++    use super::*;
++
++    #[test]
++    fn measurement_keeps_cached_offscreen_svg_alive() {
++        let handle = svg::Handle::from_memory(b"<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>".to_vec());
++        let mut cache = Cache::default();
++        // A parsed entry may have been measured without ever being uploaded.
++        let _ = cache.svgs.insert(handle.id(), Svg::NotFound);
++        let _ = cache.load(&handle);
++        assert!(cache.svg_hits.contains(&handle.id()));
++        cache.svg_hits.clear();
++        let _ = cache.load(&handle);
++        assert!(cache.svg_hits.contains(&handle.id()));
++    }
++}

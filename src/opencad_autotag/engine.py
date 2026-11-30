@@ -70,7 +70,7 @@ class Numberer:
             if match:
                 prefix, number = match.groups()
                 cache["maximum"][prefix] = max(cache["maximum"].get(prefix, 0), int(number))
-        current = host.post("state")
+        current = host.post("state", {"compact": True})
         if current.get("document_id") != document_id or current.get("revision") != revision or busy(current):
             return []  # The user changed the drawing while it was being read.
         if not cache.get("initialized"):
@@ -99,7 +99,7 @@ class Numberer:
             while f"{prefix}{number}" in used:
                 number += 1
             code = f"{prefix}{number}"
-            current = host.post("state")
+            current = host.post("state", {"compact": True})
             if current.get("document_id") != document_id or current.get("revision") != expected_revision or busy(current):
                 return changes
             response = host.post("set_properties", {
@@ -109,7 +109,7 @@ class Numberer:
             })
             expected_revision = response.get("state", {}).get("revision")
             if expected_revision is None:
-                expected_revision = host.post("state")["revision"]
+                expected_revision = host.post("state", {"compact": True})["revision"]
             if previous:
                 occurrences[normalized(previous)] -= 1
             attribute["value"] = code

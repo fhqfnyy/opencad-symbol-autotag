@@ -1,5 +1,12 @@
 # Changelog
 
+## Performance fix (2026-11-30)
+
+- Retain SVG trees measured by layout even when their previews are clipped off screen, preventing reparsing on every frame of a large gallery page.
+- Enable optimization for the native host and plugin API instead of the dev profile's package override at level 0.
+- Add an opt-in compact host state for background numbering, excluding panel controls and embedded SVG previews.
+- Use compact state for polling and revision/busy checks, retaining per-document numbering safeguards and the single panel's independent column scrolling.
+
 ## 0.2.4 (native)
 
 - Keep the category tree and symbol gallery in one docked panel; reject the two-panel split.

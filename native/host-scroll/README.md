@@ -13,7 +13,13 @@ git apply split-scroll.patch
 cargo build --release --bin OpenCADStudio
 ```
 
-如果 Windows 构建提示 wgpu-hal 的 ID3D12Device 类型不一致，应在 Cargo.lock 的 gpu-allocator 0.28.0 依赖项中将 `windows 0.58.0` 统一为 `windows 0.62.2`（该版本符合它的依赖范围）；保留其他库需要的 Windows 版本。也可以直接运行 `cargo build`，本仓库的 `dev` profile 已设置 `opt-level = 2`。
+如果 Windows 构建提示 wgpu-hal 的 ID3D12Device 类型不一致，应在 Cargo.lock 的 gpu-allocator 0.28.0 依赖项中将 `windows 0.58.0` 统一为 `windows 0.62.2`（该版本符合它的依赖范围）；保留其他库需要的 Windows 版本。请勿把默认 `cargo build` 的产物当成优化版：原始 dev 配置虽然有全局 `opt-level = 2`，但 `[profile.dev.package]` 又单独把 OpenCADStudio 主程序设成了 0。随附 `performance.patch` 修复该覆盖，并给后台观察器增加 `state` 的 `compact: true` 轻量模式；完整状态接口保持原样。
+
+同时应用性能修复：
+
+```powershell
+git apply performance.patch
+```
 
 ### Windows 上的 dxcompiler.dll 依赖（实测）
 
@@ -30,3 +36,13 @@ cargo build --release --bin OpenCADStudio
 保留原版程序的备份，使用构建后的程序加载本插件。无需修改 DXF、符号索引、自动编号服务或 API 的序列化格式。单独更新 DLL 不会给未打补丁的宿主增加双栏滚动能力。
 
 补丁代码按 OpenCAD 项目的 GPL-3.0 许可提供。
+
+## 大页图库的 SVG 缓存修复（2026-11-30）
+
+`iced-svg-cache.patch` 针对宿主固定使用的 iced 提交 `7dea84044e22dca45a2934f95c77bc8bb07c4707`，应应用到单独的 iced 源码检出目录，并让宿主的 iced/iced_wgpu 等依赖统一指向该检出目录后重新构建。不要修改其他项目共用的 Cargo 缓存。
+
+渲染器原来只把上传到 GPU 的可见 SVG 标记为缓存命中。布局还会测量滚动区屏幕外的 SVG，这些预览在清理时被删除，下一帧再次解析，导致大页图库持续卡顿。补丁让尺寸测量同样保留当前布局使用的解析结果；切换页面后未使用的资源仍按原有清理机制回收。附带的缓存回归用例不需要 GPU。
+
+主程序优化及轻量状态读取是配套改进，不能替代这个预览缓存修复。24/48/96 页容量、单个面板内的独立滚动、图块几何和编号规则保持原来的行为。
+
+本机空白图、96 项页面持续测试（100 次请求、间隔 0.1 秒）：修复缓存前响应中位数 268.42 ms；修复后中位数 1.79 ms，95 分位 11.57 ms，最大 17.85 ms。该指标是自动化接口往返延迟，用于观察主线程停顿，不代表图纸帧率。SVG 缓存回归用例、13 项编号单元测试及真实 CAD 引擎的编号流程均已验证。

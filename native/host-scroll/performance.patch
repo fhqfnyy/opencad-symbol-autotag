@@ -1,0 +1,49 @@
+--- a/src/app/control/mod.rs
++++ b/src/app/control/mod.rs
+@@ -630,6 +630,23 @@
+         }
+     }
+ 
++    // Background observers must not serialize every SVG and panel control.
++    // Keep the ordinary state contract intact for interactive inspection.
++    fn control_observer_state(&self) -> Value {
++        let tab = &self.tabs[self.active_tab];
++        json!({"ok":true,"protocol":1,"session_id":session_id(),
++            "mode":if self.main_window.is_some(){"gui"}else{"headless"},
++            "enabled":self.control.enabled,"read_only":self.read_only,
++            "document_id":tab.id,"revision":tab.edit_revision,
++            "documents":self.tabs.iter().map(|t|json!({"id":t.id,"path":t.current_path,"start":t.is_start})).collect::<Vec<_>>(),
++            "command":tab.active_cmd.as_deref().map(active_command_metadata),
++            "modal":self.active_modal.is_some().then_some(true),
++            "operation":self.control.pending.as_ref().map(|p| &p.id),
++            "block_editor":tab.active_block_edit.is_some().then_some(true),
++            "text_editor":self.text_inline.is_some(),
++            "mtext_editor":self.mtext_editor.is_some().then_some(true)})
++    }
++
+     pub(super) fn control_state(&self) -> Value {
+         let tab = &self.tabs[self.active_tab];
+         let command = tab.active_cmd.as_deref().map(active_command_metadata);
+@@ -763,6 +780,9 @@
+                 ),
+                 Task::none(),
+             );
++        }
++        if op == "state" && req["compact"].as_bool() == Some(true) {
++            return (self.control_observer_state(), Task::none());
+         }
+         if op == "hello" || op == "state" {
+             return (self.control_state(), Task::none());
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -276,8 +276,8 @@
+ 
+ # Keep this list in sync with the root package and workspace members.
+ [profile.dev.package]
+-OpenCADStudio = { opt-level = 0 }
+-ocs_plugin_api = { opt-level = 0 }
++OpenCADStudio = { opt-level = 2 }
++ocs_plugin_api = { opt-level = 2 }
+ ocs_save = { opt-level = 0 }
+ ocs_web_worker = { opt-level = 0 }
+ dwg-thumbnailer = { opt-level = 0 }

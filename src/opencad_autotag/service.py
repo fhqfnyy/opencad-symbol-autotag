@@ -54,7 +54,9 @@ def run(config_path):
                             if time.monotonic() < retry_after.get(path, 0):
                                 continue
                             try:
-                                state = host.post("state")
+                                # Observers need document/command metadata, not
+                                # the gallery's full SVG/control snapshot.
+                                state = host.post("state", {"compact": True})
                                 if state.get("mode") != "gui" or not state.get("enabled"):
                                     continue
                                 changes = engine.scan(host, state)
